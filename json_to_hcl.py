@@ -18,19 +18,13 @@ def generate_terragrunt_hcl(json_file_path, output_file_path):
             json_data = json.load(f)
 
         hcl_content = ""
-
-        # Check for the 'include' block and handle it separately for find_in_parent_folders()
-        if (
-            "include" in json_data
-            and "path" in json_data["include"]
-            and json_data["include"]["path"] == "find_in_parent_folders()"
-        ):
-            hcl_content += "include {\n"
-            hcl_content += "  path = find_in_parent_folders()\n"
-            hcl_content += "}\n\n"
-
-            # Remove the include block from the JSON data to avoid duplication
-            del json_data["include"]
+        # Normalize the 'include' block in JSON: ensure it exists and uses find_in_parent_folders()
+        include_block = json_data.get("include")
+        if isinstance(include_block, dict):
+            include_block["path"] = "find_in_parent_folders()"
+            json_data["include"] = include_block
+        else:
+            json_data["include"] = {"path": "find_in_parent_folders()"}
 
         # Convert the remaining Python dictionary to an HCL2 Abstract Syntax Tree (AST)
         # using hcl2.reverse_transform.
